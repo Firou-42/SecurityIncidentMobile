@@ -17,7 +17,7 @@ namespace SecurityIncidentMobile
                 });
 
 #if DEBUG
-    		builder.Logging.AddDebug();
+            builder.Logging.AddDebug();
 #endif
             builder.Services.AddSingleton<StatusColorConverter>();
             builder.Services.AddSingleton<IsNotNullOrEmptyConverter>();

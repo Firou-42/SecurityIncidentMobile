@@ -101,6 +101,21 @@ public class MainViewModel : INotifyPropertyChanged
 
     public string CloudStatusText => IsOnline ? "🟢 Онлайн" : "🔴 Оффлайн";
 
+    // Переключатель статистики
+    private bool _isWeekStats = true;
+    public bool IsWeekStats
+    {
+        get => _isWeekStats;
+        set { _isWeekStats = value; OnPropertyChanged(); }
+    }
+
+    private bool _isMonthStats;
+    public bool IsMonthStats
+    {
+        get => _isMonthStats;
+        set { _isMonthStats = value; OnPropertyChanged(); }
+    }
+
     public List<IncidentType> IncidentTypes => Enum.GetValues(typeof(IncidentType)).Cast<IncidentType>().ToList();
     public List<IncidentSeverity> IncidentSeverities => Enum.GetValues(typeof(IncidentSeverity)).Cast<IncidentSeverity>().ToList();
     public List<IncidentStatus> IncidentStatuses => Enum.GetValues(typeof(IncidentStatus)).Cast<IncidentStatus>().ToList();
@@ -108,6 +123,9 @@ public class MainViewModel : INotifyPropertyChanged
     public ICommand RefreshCommand { get; }
     public ICommand UpdateStatusCommand { get; }
     public ICommand AddTechnicalConclusionCommand { get; }
+    public ICommand SetWeekStatsCommand { get; }
+    public ICommand SetMonthStatsCommand { get; }
+    public ICommand ResetFiltersCommand { get; }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     protected void OnPropertyChanged([CallerMemberName] string? name = null) =>
@@ -121,11 +139,31 @@ public class MainViewModel : INotifyPropertyChanged
         RefreshCommand = new Command(async () => await LoadIncidents());
         UpdateStatusCommand = new Command<Incident>(async (inc) => await ChangeStatus(inc));
         AddTechnicalConclusionCommand = new Command<Incident>(async (inc) => await ShowTechnicalConclusionDialog(inc));
+        SetWeekStatsCommand = new Command(() => { IsWeekStats = true; IsMonthStats = false; UpdateStatistics(); });
+        SetMonthStatsCommand = new Command(() => { IsWeekStats = false; IsMonthStats = true; UpdateStatistics(); });
+        ResetFiltersCommand = new Command(ResetFilters);
 
-        _ = LoadIncidents();
-        _ = StartRealtimeSubscription();
-        _ = StartNetworkMonitoring();
-        _ = StartStaleIncidentMonitor();
+        IsWeekStats = true;
+        IsMonthStats = false;
+
+        Task.Run(async () => await LoadIncidents());
+        StartRealtimeSubscription();
+        StartNetworkMonitoring();
+        StartStaleIncidentMonitor();
+    }
+
+    private void ResetFilters()
+    {
+        SearchText = string.Empty;
+        FilterType = null;
+        FilterSeverity = null;
+        FilterStatus = null;
+
+        OnPropertyChanged(nameof(FilterType));
+        OnPropertyChanged(nameof(FilterSeverity));
+        OnPropertyChanged(nameof(FilterStatus));
+
+        ApplyFilters();
     }
 
     private async Task LoadIncidents()
@@ -133,17 +171,27 @@ public class MainViewModel : INotifyPropertyChanged
         IsBusy = true;
         try
         {
+            Debug.WriteLine($"=== LoadIncidents START for user: {_currentUserLogin} ===");
+
             var incidents = await _firebaseService.LoadAssignedIncidents(_currentUserLogin, false);
+
+            Debug.WriteLine($"Loaded incidents count: {incidents.Count}");
+
             Incidents.Clear();
             foreach (var inc in incidents)
+            {
+                Debug.WriteLine($"Adding incident: {inc.Id} - {inc.Title}");
                 Incidents.Add(inc);
+            }
 
             ApplyFilters();
             UpdateStatistics();
+
+            Debug.WriteLine($"=== LoadIncidents END, Incidents count: {Incidents.Count} ===");
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Ошибка загрузки: {ex.Message}");
+            Debug.WriteLine($"ERROR in LoadIncidents: {ex.Message}");
         }
         IsBusy = false;
     }
@@ -156,8 +204,8 @@ public class MainViewModel : INotifyPropertyChanged
         {
             filtered = filtered.Where(i =>
                 i.Title.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
-                i.AffectedSystem.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ||
-                i.ExternalComment.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+                (i.AffectedSystem != null && i.AffectedSystem.Contains(SearchText, StringComparison.OrdinalIgnoreCase)) ||
+                (i.ExternalComment != null && i.ExternalComment.Contains(SearchText, StringComparison.OrdinalIgnoreCase)));
         }
 
         if (FilterType.HasValue)
@@ -177,21 +225,21 @@ public class MainViewModel : INotifyPropertyChanged
 
     private void UpdateStatistics()
     {
-        var weekAgo = DateTime.Now.AddDays(-7);
-        var monthAgo = DateTime.Now.AddMonths(-1);
+        var periodStart = IsWeekStats ? DateTime.Now.AddDays(-7) : DateTime.Now.AddMonths(-1);
+        var periodIncidents = Incidents.Where(i => i.DetectionDate >= periodStart);
 
-        var weekIncidents = Incidents.Where(i => i.DetectionDate >= weekAgo);
-        var monthIncidents = Incidents.Where(i => i.DetectionDate >= monthAgo);
+        ResolvedCount = periodIncidents.Count(i => i.Status == IncidentStatus.Устранён);
+        LocalizedCount = periodIncidents.Count(i => i.Status == IncidentStatus.Локализован);
 
-        ResolvedCount = monthIncidents.Count(i => i.Status == IncidentStatus.Устранён);
-        LocalizedCount = monthIncidents.Count(i => i.Status == IncidentStatus.Локализован);
-
-        // Среднее время реакции (упрощённо)
-        var responded = Incidents.Where(i => i.Status != IncidentStatus.Зарегистрирован);
+        var responded = periodIncidents.Where(i => i.Status != IncidentStatus.Зарегистрирован);
         if (responded.Any())
         {
             AvgResponseTime = Math.Round(responded.Average(i =>
                 (DateTime.Now - i.DetectionDate).TotalHours), 1);
+        }
+        else
+        {
+            AvgResponseTime = 0;
         }
     }
 
@@ -199,9 +247,9 @@ public class MainViewModel : INotifyPropertyChanged
     {
         try
         {
-            // Получаем следующий статус по порядку
-            var nextStatus = GetNextStatus(incident.Status);
+            if (incident == null) return;
 
+            var nextStatus = GetNextStatus(incident.Status);
             incident.Status = nextStatus;
             await _firebaseService.UpdateIncident(incident);
 
@@ -216,7 +264,7 @@ public class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Ошибка: {ex.Message}");
+            Debug.WriteLine($"Ошибка: {ex.Message}");
         }
     }
 
@@ -233,20 +281,35 @@ public class MainViewModel : INotifyPropertyChanged
 
     private async Task ShowTechnicalConclusionDialog(Incident incident)
     {
-        var result = await Shell.Current.DisplayPromptAsync(
-            "Техническое заключение",
-            "Введите описание проведённых контрмер (до 250 символов):",
-            maxLength: 250,
-            keyboard: Keyboard.Text);
-
-        if (!string.IsNullOrWhiteSpace(result))
+        try
         {
-            await _firebaseService.AddTechnicalConclusion(incident.Id, result, _currentUserFullName);
-            await Shell.Current.DisplayAlert("Успех", "Заключение добавлено", "OK");
+            if (incident == null)
+            {
+                return;
+            }
+
+            var result = await Application.Current.MainPage.DisplayPromptAsync(
+                "Техническое заключение",
+                "Введите описание проведённых контрмер (до 250 символов):",
+                "OK",
+                "Отмена",
+                "Введите текст...",
+                250,
+                Keyboard.Text);
+
+            if (!string.IsNullOrWhiteSpace(result))
+            {
+                await _firebaseService.AddTechnicalConclusion(incident.Id, result, _currentUserLogin);
+                await Application.Current.MainPage.DisplayAlert("Успех", "Заключение добавлено", "OK");
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"ShowTechnicalConclusionDialog error: {ex.Message}");
         }
     }
 
-    private async Task StartRealtimeSubscription()  // добавляем async Task
+    private void StartRealtimeSubscription()
     {
         _firebaseService.SubscribeToIncidents().Subscribe(async args =>
         {
@@ -294,9 +357,8 @@ public class MainViewModel : INotifyPropertyChanged
         LocalNotificationCenter.Current.Show(request);
     }
 
-    private async Task StartNetworkMonitoring()
+    private void StartNetworkMonitoring()
     {
-        // Проверка сети каждые 5 секунд
         var timer = new Timer(async _ =>
         {
             var isOnline = await CheckInternetConnectivity();
@@ -304,7 +366,9 @@ public class MainViewModel : INotifyPropertyChanged
             {
                 IsOnline = isOnline;
                 if (isOnline)
-                    _ = LoadIncidents();
+                {
+                    Task.Run(async () => await LoadIncidents());
+                }
             });
         }, null, 0, 5000);
     }
@@ -324,9 +388,8 @@ public class MainViewModel : INotifyPropertyChanged
         }
     }
 
-    private async Task StartStaleIncidentMonitor()
+    private void StartStaleIncidentMonitor()
     {
-        // Проверка каждые 10 минут на инциденты "В анализе" более 2 часов
         var timer = new Timer(async _ =>
         {
             var twoHoursAgo = DateTime.Now.AddHours(-2);
@@ -344,6 +407,7 @@ public class MainViewModel : INotifyPropertyChanged
             }
         }, null, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(10));
     }
+
     public void Cleanup()
     {
         _localDb.ClearCache();

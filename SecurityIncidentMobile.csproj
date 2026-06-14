@@ -17,18 +17,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<!-- Firebase -->
 		<PackageReference Include="FirebaseDatabase.net" Version="4.2.0" />
-
-		<!-- Логирование -->
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
-
-		<!-- Уведомления -->
 		<PackageReference Include="Plugin.LocalNotification" Version="10.1.7" />
-
-		<!-- SQLite -->
-		<PackageReference Include="sqlite-net-pcl" Version="1.8.116" />
-		<PackageReference Include="Xamarin.AndroidX.Collection" Version="1.4.0.5" />
+		<PackageReference Include="sqlite-net-pcl" Version="1.9.172" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -30,31 +30,53 @@ public class FirebaseService
     }
 
     // Загрузка назначенных инцидентов (с кэшированием)
+    // Загрузка назначенных инцидентов (с кэшированием)
     public async Task<List<Incident>> LoadAssignedIncidents(string userId, bool forceRefresh = false)
     {
         try
         {
+            Debug.WriteLine($"=== LoadAssignedIncidents START for user: {userId} ===");
+
             // Пытаемся загрузить из Firebase
+            Debug.WriteLine("Loading from Firebase...");
             var allIncidents = await _firebase
                 .Child("Incidents")
                 .OnceAsync<Incident>();
+
+            Debug.WriteLine($"Total incidents in Firebase: {allIncidents.Count}");
+
+            // Выводим первые 3 инцидента для диагностики
+            foreach (var inc in allIncidents.Take(3))
+            {
+                Debug.WriteLine($"Incident: Id={inc.Object.Id}, AssignedUserId={inc.Object.AssignedUserId}, Title={inc.Object.Title}");
+            }
 
             var assigned = allIncidents
                 .Where(i => i.Object.AssignedUserId?.ToLower() == userId.ToLower())
                 .Select(i => i.Object)
                 .ToList();
 
+            Debug.WriteLine($"Assigned incidents: {assigned.Count}");
+
             // Сохраняем в кэш
             foreach (var inc in assigned)
+            {
                 await _localDb.SaveIncident(inc);
+                Debug.WriteLine($"Saved to cache: {inc.Id}");
+            }
 
             return assigned;
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"Ошибка загрузки из Firebase: {ex.Message}");
+            Debug.WriteLine($"ERROR loading from Firebase: {ex.Message}");
+            Debug.WriteLine($"Stack trace: {ex.StackTrace}");
+
             // Оффлайн-режим — берём из кэша
-            return await _localDb.GetCachedIncidents(userId);
+            Debug.WriteLine("Loading from cache...");
+            var cached = await _localDb.GetCachedIncidents(userId);
+            Debug.WriteLine($"Cached incidents: {cached.Count}");
+            return cached;
         }
     }
 

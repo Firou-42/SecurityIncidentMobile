@@ -4,18 +4,40 @@
              x:Class="SecurityIncidentMobile.Views.EditIncidentPage"
              Title="Редактирование инцидента">
     <VerticalStackLayout Padding="20" Spacing="15">
-        <Label Text="Статус инцидента" />
-        <Picker x:Name="StatusPicker">
+
+        <Label Text="Идентификатор" FontAttributes="Bold"/>
+        <Label Text="{Binding _incident.Id}" FontSize="14"/>
+
+        <Label Text="Источник угрозы" FontAttributes="Bold"/>
+        <Label Text="{Binding _incident.Title}" FontSize="14"/>
+
+        <Label Text="Тип инцидента" FontAttributes="Bold"/>
+        <Label Text="{Binding _incident.Type}" FontSize="14"/>
+
+        <Label Text="Критичность" FontAttributes="Bold"/>
+        <Label Text="{Binding _incident.Severity}" FontSize="14"/>
+
+        <Label Text="Затронутая система" FontAttributes="Bold"/>
+        <Label Text="{Binding _incident.AffectedSystem}" FontSize="14"/>
+
+        <Label Text="Внешний комментарий" FontAttributes="Bold"/>
+        <Label Text="{Binding _incident.ExternalComment}" FontSize="14" TextColor="Gray"/>
+
+        <Label Text="Статус инцидента" FontAttributes="Bold"/>
+        <Picker x:Name="StatusPicker" Title="Выберите статус">
             <Picker.Items>
-                <x:String>Новый</x:String>
-                <x:String>В работе</x:String>
-                <x:String>Закрыт</x:String>
+                <x:String>Зарегистрирован</x:String>
+                <x:String>В анализе</x:String>
+                <x:String>Локализован</x:String>
+                <x:String>Устранён</x:String>
+                <x:String>Ложное срабатывание</x:String>
             </Picker.Items>
         </Picker>
 
-        <Label Text="Комментарий для ПК:" />
-        <Editor x:Name="CommentEditor" HeightRequest="150" />
+        <Label Text="Техническое заключение (для инженера):" FontAttributes="Bold"/>
+        <Editor x:Name="CommentEditor" HeightRequest="150" Placeholder="Введите описание проведённых контрмер..."/>
 
-        <Button Text="Сохранить изменения" Clicked="OnSaveClicked" />
+        <Button Text="Сохранить изменения" Clicked="OnSaveClicked" BackgroundColor="#3498DB" TextColor="White"/>
+        <Button Text="Отмена" Clicked="OnCancelClicked" BackgroundColor="Gray" TextColor="White"/>
     </VerticalStackLayout>
 </ContentPage>
