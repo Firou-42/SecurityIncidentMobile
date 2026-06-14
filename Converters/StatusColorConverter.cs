@@ -32,7 +32,9 @@ public class IsNotNullOrEmptyConverter : IValueConverter
 {
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        return !string.IsNullOrWhiteSpace(value as string);
+        if (value is string str)
+            return !string.IsNullOrWhiteSpace(str);
+        return false;
     }
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

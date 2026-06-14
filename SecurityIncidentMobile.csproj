@@ -14,6 +14,14 @@
 		<JavaMaximumHeapSize>2G</JavaMaximumHeapSize>
 		<SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
 		<AndroidEnableMultiDex>true</AndroidEnableMultiDex>
+		
+		<!-- ОТКЛЮЧАЕМ ВСЮ ОПТИМИЗАЦИЮ -->
+		<PublishTrimmed>false</PublishTrimmed>
+		<EnableLLVM>false</EnableLLVM>
+		<RunAOTCompilation>false</RunAOTCompilation>
+		<AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+		<DebugType>none</DebugType>
+		<DebugSymbols>false</DebugSymbols>
 	</PropertyGroup>
 
 	<ItemGroup>
