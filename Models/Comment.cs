@@ -8,8 +8,10 @@ namespace SecurityIncidentMobile.Models
 {
     public class Comment
     {
+        public string Id { get; set; } = Guid.NewGuid().ToString();
         public string Text { get; set; } = string.Empty;
         public string Author { get; set; } = string.Empty;
-        public string Timestamp { get; set; } = DateTime.Now.ToString();
+        public DateTime Timestamp { get; set; } = DateTime.Now;
+        public bool IsTechnical { get; set; } = false;
     }
 }

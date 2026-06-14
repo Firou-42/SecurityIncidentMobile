@@ -6,26 +6,22 @@ namespace SecurityIncidentMobile;
 
 public partial class MainPage : ContentPage
 {
-    private readonly string _currentUser;
+    private readonly string _currentUserLogin;
+    private readonly string _currentUserFullName;
 
-    public MainPage(string login)
+    public MainPage(string login, string fullName)
     {
         InitializeComponent();
-        _currentUser = login ?? "Guest";
-        BindingContext = new ViewModels.MainViewModel(_currentUser);
+        _currentUserLogin = login;
+        _currentUserFullName = fullName;
+        BindingContext = new MainViewModel(_currentUserLogin, _currentUserFullName);
     }
 
-    private async void OnEditClicked(object sender, EventArgs e)
-    {
-        if (sender is Button btn && btn.CommandParameter is Models.Incident incident)
-        {
-            await Navigation.PushModalAsync(new Views.EditIncidentPage(incident, _currentUser));
-        }
-    }
-
-    private async void OnLogoutClicked(object sender, EventArgs e)
+    private void OnLogoutClicked(object sender, EventArgs e)
     {
         Preferences.Default.Remove("LastUserLogin");
-        Application.Current!.MainPage = new NavigationPage(new Views.LoginPage());
+        Preferences.Default.Remove("LastUserFullName");
+        Preferences.Default.Remove("LastSessionTime");
+        Application.Current!.MainPage = new NavigationPage(new LoginPage());
     }
 }

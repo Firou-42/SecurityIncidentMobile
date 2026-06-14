@@ -1,8 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<AndroidAotDeployment>false</AndroidAotDeployment>
-		<PublishTrimmed>false</PublishTrimmed>
 		<TargetFrameworks>net8.0-android</TargetFrameworks>
 		<OutputType>Exe</OutputType>
 		<RootNamespace>SecurityIncidentMobile</RootNamespace>
@@ -10,25 +8,33 @@
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
-		<ApplicationTitle>SecurityIncidentMobile</ApplicationTitle>
 		<ApplicationId>com.companyname.securityincidenttrackermobile</ApplicationId>
+		<ApplicationTitle>SecurityIncidentMobile</ApplicationTitle>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
-
-		<JavaMaximumHeapSize>1G</JavaMaximumHeapSize>
-		<AndroidDexTool>d8</AndroidDexTool>
+		<JavaMaximumHeapSize>2G</JavaMaximumHeapSize>
+		<SkipValidateMauiImplicitPackageReferences>true</SkipValidateMauiImplicitPackageReferences>
+		<AndroidEnableMultiDex>true</AndroidEnableMultiDex>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="FirebaseDatabase.net" Version="5.0.0" />
-		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+		<!-- Firebase -->
+		<PackageReference Include="FirebaseDatabase.net" Version="4.2.0" />
+
+		<!-- Логирование -->
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.1" />
+
+		<!-- Уведомления -->
 		<PackageReference Include="Plugin.LocalNotification" Version="10.1.7" />
+
+		<!-- SQLite -->
+		<PackageReference Include="sqlite-net-pcl" Version="1.8.116" />
+		<PackageReference Include="Xamarin.AndroidX.Collection" Version="1.4.0.5" />
 	</ItemGroup>
 
 	<ItemGroup>
-	  <MauiXaml Update="Views\EditIncidentPage.xaml">
-	    <Generator>MSBuild:Compile</Generator>
-	  </MauiXaml>
+		<MauiXaml Update="Views\EditIncidentPage.xaml">
+			<Generator>MSBuild:Compile</Generator>
+		</MauiXaml>
 	</ItemGroup>
 
 </Project>

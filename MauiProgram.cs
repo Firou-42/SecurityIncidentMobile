@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using SecurityIncidentMobile.Converters;
 
 namespace SecurityIncidentMobile
 {
@@ -18,7 +19,8 @@ namespace SecurityIncidentMobile
 #if DEBUG
     		builder.Logging.AddDebug();
 #endif
-
+            builder.Services.AddSingleton<StatusColorConverter>();
+            builder.Services.AddSingleton<IsNotNullOrEmptyConverter>();
             return builder.Build();
         }
     }

@@ -10,7 +10,6 @@ public partial class LoginPage : ContentPage
 
     private async void OnLoginClicked(object sender, EventArgs e)
     {
-        // 1. Получаем введенные данные
         string login = UserEntry.Text?.Trim().ToLower() ?? string.Empty;
         string password = PassEntry.Text ?? string.Empty;
 
@@ -22,23 +21,29 @@ public partial class LoginPage : ContentPage
 
         try
         {
-            // 2. Ищем пользователя в Firebase через сервис
             var user = await _service.GetUserAsync(login);
 
-            // 3. Проверяем наличие пользователя и совпадение пароля
             if (user != null && user.Password == password)
             {
-                // Успешный вход
+                if (user.Role != "Specialist")
+                {
+                    await DisplayAlert("Доступ запрещён",
+                        "Мобильное приложение только для специалистов по реагированию", "ОК");
+                    return;
+                }
+
                 Preferences.Default.Set("LastUserLogin", login);
-                await Navigation.PushModalAsync(new NavigationPage(new MainPage(login)));
+                Preferences.Default.Set("LastUserFullName", user.FullName);
+                Preferences.Default.Set("LastSessionTime", DateTime.Now.ToString("o"));
+
+                await Navigation.PushModalAsync(new NavigationPage(new MainPage(login, user.FullName)));
             }
             else
             {
-                // Неверные данные
                 await DisplayAlert("Ошибка", "Неверный логин или пароль", "ОК");
             }
         }
-        catch (Exception ex)
+        catch
         {
             await DisplayAlert("Ошибка сети", "Не удалось подключиться к серверу. Проверьте интернет.", "ОК");
         }
